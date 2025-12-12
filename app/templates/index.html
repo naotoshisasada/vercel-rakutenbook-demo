@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Codingで楽天ブックス検索</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            padding: 30px 40px 20px;
+            font-size: 2.5em;
+            margin: 0;
+        }
+
+        /* 2カラムレイアウト */
+        .main-content {
+            display: flex;
+            min-height: calc(100vh - 200px);
+        }
+
+        /* 左パネル: 検索条件 */
+        .search-panel {
+            width: 400px;
+            background: #f8f9fa;
+            padding: 30px;
+            border-right: 1px solid #e0e0e0;
+            overflow-y: auto;
+        }
+
+        /* 右パネル: 検索結果 */
+        .results-panel {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            max-height: calc(100vh - 200px);
+        }
+
+        .category-section,
+        .level-filter-section,
+        .tech-keywords-section {
+            margin-bottom: 25px;
+        }
+
+        .category-label,
+        .level-filter-label,
+        .tech-keywords-label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        #categorySelect,
+        .level-filter-dropdown {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95em;
+            cursor: pointer;
+            background: white;
+        }
+
+        .search-input-section {
+            margin-bottom: 25px;
+        }
+
+        .search-label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+
+        .keywords-section {
+            margin-bottom: 25px;
+        }
+
+        .keywords-label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 15px;
+            font-size: 1em;
+        }
+
+        .keywords-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .keyword-btn {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 500;
+            transition: all .3s ease;
+        }
+
+        .keyword-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .keyword-btn.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .keyword-dropdown {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95em;
+            cursor: pointer;
+            background: white;
+        }
+
+        .selected-keywords-section {
+            margin-bottom: 25px;
+        }
+
+        .selected-label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .selected-keywords-container {
+            min-height: 60px;
+            padding: 10px;
+            border: 2px dashed #ddd;
+            border-radius: 6px;
+            background: #fafafa;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: flex-start;
+        }
+
+        .no-keywords-message {
+            color: #999;
+            font-size: 0.9em;
+            font-style: italic;
+            width: 100%;
+            text-align: center;
+            padding: 15px 0;
+        }
+
+        .keyword-tag {
+            display: inline-flex;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 500;
+            gap: 8px;
+            animation: slideIn 0.2s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .keyword-tag-remove {
+            background: rgba(255, 255, 255, 0.3);
+            border: none;
+            color: white;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            line-height: 1;
+            transition: background 0.2s;
+        }
+
+        .keyword-tag-remove:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .advanced-search-toggle {
+            width: 100%;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-size: 0.95em;
+            font-weight: 500;
+            color: #555;
+            cursor: pointer;
+            margin-bottom: 15px;
+            text-align: left;
+            transition: all 0.3s ease;
+        }
+
+        .advanced-search-toggle:hover {
+            background: #e8e8e8;
+        }
+
+        #toggleIcon {
+            display: inline-block;
+            transition: transform 0.3s ease;
+            margin-right: 5px;
+        }
+
+        #toggleIcon.rotated {
+            transform: rotate(-90deg);
+        }
+
+        .advanced-search-section {
+            overflow: hidden;
+            transition: max-height 0.3s ease, opacity 0.3s ease;
+            max-height: 0;
+            opacity: 0;
+        }
+
+        .advanced-search-section:not(.hidden) {
+            max-height: 500px;
+            opacity: 1;
+        }
+
+        .search-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .search-button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .results-section {
+            margin-top: 0;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .results-title {
+            font-size: 1.5em;
+            color: #333;
+            margin: 0;
+        }
+
+        .results-count {
+            font-size: 1em;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            padding: 10px 0;
+        }
+
+        .book-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .book-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .book-card-image {
+            width: 100%;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            overflow: hidden;
+        }
+
+        .book-card-image img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .book-card-content {
+            padding: 15px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .book-card-title {
+            font-size: 1em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-height: 2.8em;
+        }
+
+        .book-card-author {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .book-card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: auto;
+            padding-top: 10px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .book-card-price {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .book-card-rating {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .star-rating {
+            color: #ffa500;
+            font-size: 1em;
+        }
+
+        .rating-score {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .rating-count {
+            font-size: 0.85em;
+            color: #999;
+        }
+
+        .rating-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+            margin-left: 5px;
+        }
+
+        .rating-badge.high {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .no-image-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9em;
+            color: #999;
+        }
+
+        .level-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.75em;
+            font-weight: 600;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+
+        .level-badge.beginner {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+        }
+
+        .level-badge.intermediate {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .level-badge.advanced {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .book-card-image {
+            position: relative;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" data-keywords='{{ keywords | tojson | safe }}'
+        data-categories='{{ categories | tojson | safe }}'>
+        <h1>Vibe Codingで楽天ブックス検索</h1>
+
+        <div class="main-content">
+            <!-- 左パネル: 検索条件 -->
+            <div class="search-panel">
+                <!-- 基本検索（常に表示） -->
+                <div class="search-input-section">
+                    <label class="search-label">検索ワード:</label>
+                    <input type="text" id="searchInput" placeholder="検索ワードを入力してEnter..." />
+                </div>
+
+                <div class="selected-keywords-section">
+                    <label class="selected-label">選択中の検索ワード:</label>
+                    <div id="selectedKeywordsContainer" class="selected-keywords-container">
+                        <div class="no-keywords-message">キーワードが選択されていません</div>
+                    </div>
+                </div>
+
+                <!-- 詳細検索トグルボタン -->
+                <button class="advanced-search-toggle" id="advancedSearchToggle">
+                    <span id="toggleIcon">▼</span> 詳細検索
+                </button>
+
+                <!-- 詳細検索セクション（デフォルトで非表示） -->
+                <div class="advanced-search-section hidden" id="advancedSearchSection">
+                    <div class="category-section">
+                        <label class="category-label">カテゴリー:</label>
+                        <select id="categorySelect">
+                            <option value="all">すべてのカテゴリー</option>
+                        </select>
+                    </div>
+
+                    <div class="level-filter-section">
+                        <label class="level-filter-label">対象者レベル:</label>
+                        <select id="levelFilter" class="level-filter-dropdown">
+                            <option value="all">すべて</option>
+                            <option value="beginner">初心者向け</option>
+                            <option value="intermediate">中級者向け</option>
+                            <option value="advanced">上級者向け</option>
+                        </select>
+                    </div>
+
+                    <div class="tech-keywords-section">
+                        <label class="tech-keywords-label">よく検索される検索ワード:</label>
+                        <select id="keywordDropdown" class="keyword-dropdown">
+                            <option value="">検索ワードを選択...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="search-button" id="searchBtn">検索 (Ctrl+Enter)</button>
+
+                <div class="error-message" id="errorMessage"></div>
+                <div class="loading hidden" id="loading">検索中...</div>
+            </div>
+
+            <!-- 右パネル: 検索結果 -->
+            <div class="results-panel">
+                <div class="results-section hidden" id="resultsSection">
+                    <div class="results-header">
+                        <h2 class="results-title">検索結果</h2>
+                        <div class="results-count" id="resultsCount"></div>
+                    </div>
+                    <div id="resultsGrid" class="results-grid"></div>
+                    <div class="no-results hidden" id="noResults">該当の書籍は見つかりませんでした</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // data 属性からキーワードリストとカテゴリーを取得
+        const container = document.querySelector('.container');
+        const keywordsJson = container.getAttribute('data-keywords');
+        const categoriesJson = container.getAttribute('data-categories');
+
+
+
+        let keywords = [];
+        let categories = [];
+
+        try {
+            keywords = keywordsJson ? JSON.parse(keywordsJson) : [];
+            categories = categoriesJson ? JSON.parse(categoriesJson) : [];
+        } catch (e) {
+            console.error('[ERROR] JSON parse error:', e);
+            console.error('[ERROR] keywordsJson:', keywordsJson);
+            console.error('[ERROR] categoriesJson:', categoriesJson);
+            alert('ページの読み込みに失敗しました。ブラウザの再読み込みを試してください。');
+        }
+        const selectedKeywords = new Set();
+        let selectedCategory = 'all';
+        let selectedLevelFilter = 'all';
+
+        // サーバーサイドページネーション用
+        let currentPage = 1; // 現在のページ番号
+        let hasMorePages = true; // さらにページがあるか
+        let lastSearchParams = null; // 最後の検索パラメータ
+        let isLoading = false; // ロード中フラグ
+
+        function initializeCategories() {
+            const select = document.getElementById('categorySelect');
+            categories.forEach(cat => {
+                if (cat.value !== 'all') {
+                    const option = document.createElement('option');
+                    option.value = cat.value;
+                    option.textContent = cat.label;
+                    select.appendChild(option);
+                }
+            });
+        }
+
+        async function initializeKeywords() {
+            const dropdown = document.getElementById('keywordDropdown');
+
+            try {
+                // APIから人気キーワードを取得
+                const response = await fetch('/api/popular-keywords');
+                const data = await response.json();
+
+                if (data.success && data.keywords && data.keywords.length > 0) {
+                    // APIから取得したキーワードを使用
+                    data.keywords.forEach(keyword => {
+                        const option = document.createElement('option');
+                        option.value = keyword;
+                        option.textContent = keyword;
+                        dropdown.appendChild(option);
+                    });
+
+                } else {
+                    // フォールバック: デフォルトキーワードを使用
+
+                    keywords.forEach(keyword => {
+                        const option = document.createElement('option');
+                        option.value = keyword;
+                        option.textContent = keyword;
+                        dropdown.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load popular keywords:', error);
+                // エラー時はデフォルトキーワードを使用
+                keywords.forEach(keyword => {
+                    const option = document.createElement('option');
+                    option.value = keyword;
+                    option.textContent = keyword;
+                    dropdown.appendChild(option);
+                });
+            }
+        }
+
+        function addKeyword(keyword) {
+            if (!keyword || selectedKeywords.has(keyword)) return;
+            selectedKeywords.add(keyword);
+            updateSelectedKeywordsDisplay();
+        }
+
+        function removeKeyword(keyword) {
+            selectedKeywords.delete(keyword);
+            updateSelectedKeywordsDisplay();
+        }
+
+        function updateSelectedKeywordsDisplay() {
+            const container = document.getElementById('selectedKeywordsContainer');
+            container.innerHTML = '';
+
+            if (selectedKeywords.size === 0) {
+                container.innerHTML = '<div class="no-keywords-message">キーワードが選択されていません</div>';
+                return;
+            }
+
+            selectedKeywords.forEach(keyword => {
+                const tag = document.createElement('div');
+                tag.className = 'keyword-tag';
+                tag.innerHTML = `
+                    <span>${escapeHtml(keyword)}</span>
+                    <button class="keyword-tag-remove" data-keyword="${escapeHtml(keyword)}">×</button>
+                `;
+                const removeBtn = tag.querySelector('.keyword-tag-remove');
+                removeBtn.addEventListener('click', () => removeKeyword(keyword));
+                container.appendChild(tag);
+            });
+        }
+
+        async function performSearch() {
+            const searchText = document.getElementById('searchInput').value.trim();
+            const hasKeywords = selectedKeywords.size > 0;
+
+            if (!searchText && !hasKeywords) {
+                showError('検索ワードを入力してください');
+                return;
+            }
+
+            // ページネーションを初期化
+            currentPage = 1;
+            hasMorePages = true;
+            allBooks = [];
+
+            // 検索パラメータを保存
+            lastSearchParams = {
+                category: selectedCategory
+            };
+
+            if (searchText) {
+                lastSearchParams.search_text = searchText;
+            } else if (hasKeywords) {
+                lastSearchParams.keywords = Array.from(selectedKeywords);
+            }
+
+            showLoading(true);
+            clearError();
+            hideResults();
+
+            // 結果グリッドをクリア
+            const resultsGrid = document.getElementById('resultsGrid');
+            resultsGrid.innerHTML = '';
+
+            // 最初のページを取得
+            await loadNextPage();
+
+            showLoading(false);
+        }
+
+        function detectTargetLevel(title) {
+            const titleLower = title.toLowerCase();
+
+            // 初心者向けキーワード
+            const beginnerKeywords = ['入門', 'はじめて', '基礎', '初心者', 'やさしい', 'ゼロから', '超入門', '初めて', '初級', '基本', 'スタート', '1年目'];
+
+            // 上級者向けキーワード
+            const advancedKeywords = ['プロフェッショナル', 'エキスパート', 'アーキテクチャ', '設計', '内部構造', '上級', '詳解', 'マスタリング', 'アルゴリズム', '最適化'];
+
+            // 中級者向けキーワード
+            const intermediateKeywords = ['実践', '応用', '活用', '徹底', 'マスター', '実用', '現場'];
+
+            // 初心者向けチェック（優先度高）
+            if (beginnerKeywords.some(keyword => titleLower.includes(keyword))) {
+                return { level: 'beginner', label: '初心者向け' };
+            }
+
+            // 上級者向けチェック
+            if (advancedKeywords.some(keyword => titleLower.includes(keyword))) {
+                return { level: 'advanced', label: '上級者向け' };
+            }
+
+            // 中級者向けチェック
+            if (intermediateKeywords.some(keyword => titleLower.includes(keyword))) {
+                return { level: 'intermediate', label: '中級者向け' };
+            }
+
+            // デフォルトは中級者
+            return { level: 'intermediate', label: '中級者向け' };
+        }
+
+        async function loadNextPage() {
+            if (isLoading || !hasMorePages || !lastSearchParams) {
+                return;
+            }
+
+            isLoading = true;
+            try {
+                const requestBody = {
+                    ...lastSearchParams,
+                    page: currentPage
+                };
+
+                const res = await fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+                const data = await res.json();
+
+                if (!data.success) {
+                    throw new Error(data.error || '検索に失敗しました');
+                }
+
+                const books = data.books || [];
+
+
+                if (books.length === 0) {
+                    hasMorePages = false;
+
+
+                    if (currentPage === 1) {
+                        const noResults = document.getElementById('noResults');
+                        const resultsSection = document.getElementById('resultsSection');
+                        const resultsCount = document.getElementById('resultsCount');
+
+                        noResults.classList.remove('hidden');
+                        resultsCount.textContent = '検索結果: 0件';
+                        resultsSection.classList.remove('hidden');
+                    }
+                } else {
+                    appendBooks(books);
+                    currentPage++;
+
+                    if (books.length < 30) {
+                        hasMorePages = false;
+
+                    }
+                }
+            } catch (err) {
+                showError(`エラー: ${err.message}`);
+                console.error(err);
+                hasMorePages = false;
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        function appendBooks(books) {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsCount = document.getElementById('resultsCount');
+            const resultsGrid = document.getElementById('resultsGrid');
+            const noResults = document.getElementById('noResults');
+
+            noResults.classList.add('hidden');
+            // 現在表示されている件数を計算（グリッド内のカード数）
+            const displayedCount = document.getElementById('resultsGrid').children.length + books.length;
+            resultsCount.textContent = `${displayedCount}件${hasMorePages ? '+' : ''}`;
+
+            books.forEach(book => {
+                const score = book.review_score || 0;
+                const reviewCount = book.review_count || 0;
+                const fullStars = Math.floor(score);
+                const starDisplay = '★'.repeat(fullStars) + '☆'.repeat(5 - fullStars);
+                const highRatingBadge = score >= 4.5 ? '<span class="rating-badge high">高評価</span>' : '';
+                const targetLevel = detectTargetLevel(book.title);
+
+                const card = document.createElement('div');
+                card.className = 'book-card';
+                card.onclick = () => window.open(book.rakuten_url, '_blank');
+
+                card.innerHTML = `
+                    <div class="book-card-image">
+                        <div class="level-badge ${targetLevel.level}">${targetLevel.label}</div>
+                        ${book.image_url
+                        ? `<img loading="lazy" src="${escapeHtml(book.image_url)}" alt="${escapeHtml(book.title)}">`
+                        : '<div class="no-image-placeholder">画像なし</div>'}
+                    </div>
+                    <div class="book-card-content">
+                        <div class="book-card-title">${escapeHtml(book.title)}</div>
+                        <div class="book-card-author">${escapeHtml(book.author || '著者不明')}</div>
+                        <div class="book-card-footer">
+                            <div class="book-card-price">¥${book.price ? book.price.toLocaleString() : 'N/A'}</div>
+                            <div class="book-card-rating">
+                                <span class="star-rating">${starDisplay}</span>
+                                <span class="rating-score">${score.toFixed(1)}</span>
+                                <span class="rating-count">(${reviewCount})</span>
+                                ${highRatingBadge}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                resultsGrid.appendChild(card);
+            });
+
+            resultsSection.classList.remove('hidden');
+        }
+
+
+        function showError(message) { const errorDiv = document.getElementById('errorMessage'); errorDiv.textContent = message; errorDiv.classList.remove('hidden'); }
+        function clearError() { document.getElementById('errorMessage').classList.add('hidden'); }
+        function showLoading(show) { document.getElementById('loading').classList.toggle('hidden', !show); document.getElementById('searchBtn').disabled = show; }
+        function hideResults() { document.getElementById('resultsSection').classList.add('hidden'); }
+        function escapeHtml(text) { if (!text) return ''; const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+
+        document.getElementById('searchBtn').addEventListener('click', performSearch);
+        document.getElementById('categorySelect').addEventListener('change', (e) => { selectedCategory = e.target.value; });
+
+        // レベルフィルタの変更時に結果を再表示
+        document.getElementById('levelFilter').addEventListener('change', (e) => {
+            selectedLevelFilter = e.target.value;
+            if (allBooks.length > 0) {
+                displayResults(allBooks);
+            }
+        });
+
+        // 詳細検索トグル
+        document.getElementById('advancedSearchToggle').addEventListener('click', () => {
+            const section = document.getElementById('advancedSearchSection');
+            const icon = document.getElementById('toggleIcon');
+            section.classList.toggle('hidden');
+            icon.classList.toggle('rotated');
+        });
+
+        // ドロップダウンからキーワードを選択
+        document.getElementById('keywordDropdown').addEventListener('change', (e) => {
+            if (e.target.value) {
+                addKeyword(e.target.value);
+                e.target.value = ''; // リセット
+            }
+        });
+
+        // Enterキーでキーワードを追加、Ctrl+Enterで検索実行
+        document.getElementById('searchInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+
+                // Ctrl+Enterで検索を実行
+                if (e.ctrlKey) {
+
+                    performSearch();
+                } else {
+                    // 通常のEnterでキーワードを追加
+                    const input = e.target;
+                    const text = input.value.trim();
+                    if (text) {
+                        // スペース（半角・全角）で分割
+                        const keywords = text.split(/[\s　]+/).filter(k => k.length > 0);
+
+
+                        // 各キーワードを追加
+                        keywords.forEach(keyword => addKeyword(keyword));
+
+                        input.value = ''; // クリア
+                    }
+                }
+            }
+        });
+
+        initializeCategories();
+        initializeKeywords();
+
+        // インフィニティスクロール: 結果パネルのスクロール検知
+        const resultsPanel = document.querySelector('.results-panel');
+
+        // デバウンス用のタイマー
+        let scrollTimeout;
+
+        resultsPanel.addEventListener('scroll', () => {
+            // 前のタイマーをクリア
+            clearTimeout(scrollTimeout);
+
+            // 100ms後に実行（デバウンス）
+            scrollTimeout = setTimeout(() => {
+                const scrollTop = resultsPanel.scrollTop;
+                const scrollHeight = resultsPanel.scrollHeight;
+                const clientHeight = resultsPanel.clientHeight;
+
+                const scrollableHeight = scrollHeight - clientHeight;
+                const scrollPercentage = scrollableHeight > 0 ? (scrollTop / scrollableHeight) * 100 : 0;
+
+                // 80%スクロールしたら次のページをロード
+                if (scrollPercentage >= 80 && hasMorePages && !isLoading) {
+                    loadNextPage();
+                }
+            }, 100);
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,19 @@
+{
+    // 参考サイト：https://qiita.com/lawrence5296/items/12e03100cf0c179a2228
+    // IntelliSense を使用して利用可能な属性を学べます。
+    // 既存の属性の説明をホバーして表示します。
+    // 詳細情報は次を確認してください: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: flask", // 任意の名前
+            "type": "python",
+            "request": "launch",
+            "module": "flask",
+            "env": { // 環境変数を設定
+                "FLASK_APP": "${workspaceFolder}/run.py" // ファイルパスを指定
+            },
+            "args": ["run", "--debugger", "--reload"] // 引数は必要に応じて設定
+        }
+    ]
+}
