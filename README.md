@@ -84,7 +84,7 @@ Vercel ダッシュボード → Settings → Environment Variables に以下を
 ```
 RAKUTEN_APPLICATION_ID=1026204440847323549
 RAKUTEN_AFFILIATE_ID=23f6c670.b08c07f6.23f6c671.b194913b
-DATABASE_URL=postgresql://neondb_owner:npg_W2nXljx1ZUbO@ep-bold-sunset-a17ielxu-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL=postgresql://neondb_owner:npg_OJsWCvYM6u5I@ep-super-math-ahqoqodv-pooler.c-3.us-east-1.aws.neon.tech/neondb?sslmode=require
 SECRET_KEY=<生成した安全なランダム文字列>
 ```
 

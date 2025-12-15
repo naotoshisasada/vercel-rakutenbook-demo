@@ -12,7 +12,7 @@ import os
 class Config:
     # 環境変数 DATABASE_URL を優先。未設定時は開発用のデフォルトを使用する。
     # 本番では必ず環境変数に本番用接続文字列を設定すること。
-    SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL', 'postgresql://neondb_owner:npg_W2nXljx1ZUbO@ep-bold-sunset-a17ielxu-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require')
+    SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL', 'postgresql://neondb_owner:npg_OJsWCvYM6u5I@ep-super-math-ahqoqodv-pooler.c-3.us-east-1.aws.neon.tech/neondb?sslmode=require')
 
     # SQLAlchemy のオブジェクト変更追跡は不要なオーバーヘッドになるため無効化
     SQLALCHEMY_TRACK_MODIFICATIONS = False
